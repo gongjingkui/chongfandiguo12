@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重返帝国 - 活跃度考核系统</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+		/* 弹窗样式 */
+		.modal {
+		    display: none; /* 默认隐藏 */
+		    position: fixed;
+		    z-index: 1;
+		    left: 0;
+		    top: 0;
+		    width: 100%;
+		    height: 100%;
+		    background-color: rgba(0,0,0,0.5); /* 半透明背景 */
+		}
+		
+		.modal-content {
+		    background-color: #f8f8f8;
+		    margin: 15% auto;
+		    padding: 30px;
+		    border: 1px solid #888;
+		    width: 60%;
+		    max-width: 600px;
+		    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+		    border-radius: 8px;
+		    position: relative;
+		}
+		
+		.close {
+		    position: absolute;
+		    right: 20px;
+		    top: 10px;
+		    color: #aaa;
+		    font-size: 28px;
+		    font-weight: bold;
+		    cursor: pointer;
+		}
+		
+		.close:hover {
+		    color: #333;
+		}
+		
+		.modal-title {
+		    font-size: 24px;
+		    font-weight: bold;
+		    margin-bottom: 20px;
+		    text-align: center;
+		    color: #333;
+		}
+		
+		.modal-body {
+		    font-size: 16px;
+		    line-height: 1.8;
+		    color: #555;
+		    text-align: center;
+		}
+        :root {
+            --primary: #4a6bff;
+            --secondary: #ff6b6b;
+            --accent: #20c997;
+            --dark: #2c3e50;
+            --light: #f8f9fa;
+            --success: #28a745;
+            --warning: #fd7e14;
+            --danger: #dc3545;
+            --info: #17a2b8;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        header {
+            background: linear-gradient(to right, var(--primary), #6c5ce7);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        header::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(to right, var(--accent), var(--secondary));
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        /* 优化后的轮播区域样式 */
+        .slider-container {
+            position: relative;
+            width: 100%;
+            height: 400px; /* 增加高度 */
+            overflow: hidden;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            background-color: #f0f0f0; /* 添加背景色 */
+        }
+        
+        .slider {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s ease-in-out;
+        }
+        
+        .slide {
+            min-width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        
+        .slide img {
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain; /* 确保完整显示图片 */
+        }
+        
+        .slide-caption {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .slider-nav {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            z-index: 2;
+        }
+        
+        .slider-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.5);
+            margin: 0 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .slider-dot.active {
+            background: white;
+        }
+        
+        .slider-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 40px;
+            height: 40px;
+            background: rgba(0,0,0,0.3);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 2;
+            transition: background 0.3s;
+        }
+        
+        .slider-arrow:hover {
+            background: rgba(0,0,0,0.6);
+        }
+        
+        .slider-arrow.left {
+            left: 20px;
+        }
+        
+        .slider-arrow.right {
+            right: 20px;
+        }
+        
+        /* 其他原有样式保持不变... */
+        .main-content {
+            padding: 30px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s, box-shadow 0.3s;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .section:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        
+        h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        h2 i {
+            margin-right: 10px;
+            color: var(--accent);
+        }
+        
+        .formula-card {
+            background: linear-gradient(to right, #f8f9fa, #e9ecef);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+            border-left: 4px solid var(--accent);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .formula {
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            color: var(--dark);
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .note {
+            font-size: 0.9rem;
+            color: #6c757d;
+            font-style: italic;
+            margin-top: 5px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        th {
+            background: linear-gradient(to right, var(--primary), #6c5ce7);
+            color: white;
+            padding: 12px;
+            text-align: center;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            text-align: center;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        
+        tr:hover {
+            background-color: #e9f7fe;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+        
+        .badge-S {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        
+        .badge-A {
+            background-color: #20c997;
+            color: white;
+        }
+        
+        .badge-B {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        .badge-C {
+            background-color: #fd7e14;
+            color: white;
+        }
+        
+        .calculator {
+            background: linear-gradient(to bottom right, #f8f9fa, #e9ecef);
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: var(--dark);
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border 0.3s;
+        }
+        
+        input:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(74, 107, 255, 0.2);
+        }
+        
+        button {
+            background: linear-gradient(to right, var(--primary), #6c5ce7);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(74, 107, 255, 0.3);
+        }
+        
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: none;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin-top: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 0;
+            }
+            
+            header {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+            
+            .section {
+                padding: 20px;
+            }
+            
+            .slider-container {
+                height: 250px; /* 调整移动端高度 */
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>重返帝国活跃度考核系统</h1>
+            <p class="subtitle">全面评估玩家游戏表现的智能评分体系</p>
+        </header>
+        <div id="myModal" class="modal">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <div class="modal-title">北荒成立</div>
+                <div class="modal-body">
+                    聚天下英豪，共谱时代新章；领群雄之义胆，求独步之天下。<br><br>
+                    我们深知，单丝难成线，独木不成林。面对日新月异的时代浪潮与前所未有的机遇挑战，我们毅然决然汇聚天下英豪！无论来自何方，只要心怀梦想、志存高远，这里便是您施展抱负的广阔舞台！
+                </div>
+            </div>
+        </div>
+		<script>
+		    // 获取弹窗元素
+		    var modal = document.getElementById("myModal");
+		    
+		    // 获取关闭按钮
+		    var span = document.getElementsByClassName("close")[0];
+		    
+		    // 页面加载后自动显示弹窗
+		    window.onload = function() {
+		        modal.style.display = "block";
+		    }
+		    
+		    // 点击关闭按钮关闭弹窗
+		    span.onclick = function() {
+		        modal.style.display = "none";
+		    }
+		    
+		    // 点击弹窗外部也关闭弹窗
+		    window.onclick = function(event) {
+		        if (event.target == modal) {
+		            modal.style.display = "none";
+		        }
+		    }
+		</script>
+        <div class="main-content">
+            <!-- 优化后的轮播区域 -->
+            <div class="slider-container">
+                <div class="slider" id="slider">
+                    <div class="slide">
+                        <img src="img/1.jpg" alt="战场实况">
+                        <div class="slide-caption">最新战场实况 - 帝国争霸赛进行中</div>
+                    </div>
+                    <div class="slide">
+                        <img src="img/2.jpg" alt="联盟活动">
+                        <div class="slide-caption">成员团建 - 参与活动赢取丰厚奖励</div>
+                    </div>
+                    <div class="slide">
+                        <img src="img/3.jpg" alt="新团建">
+                        <div class="slide-caption"> 按摩放松</div>
+                    </div>
+                </div>
+                
+                <div class="slider-arrow left" onclick="prevSlide()"><i class="fas fa-chevron-left"></i></div>
+                <div class="slider-arrow right" onclick="nextSlide()"><i class="fas fa-chevron-right"></i></div>
+                
+                <div class="slider-nav" id="sliderNav">
+                    <div class="slider-dot active" onclick="goToSlide(0)"></div>
+                    <div class="slider-dot" onclick="goToSlide(1)"></div>
+                    <div class="slider-dot" onclick="goToSlide(2)"></div>
+                </div>
+            </div>
+            
+            <!-- 原有内容部分保持不变 -->
+            <div class="section">
+                <h2><i class="fas fa-calculator"></i>核心计算公式</h2>
+                <div class="formula-card">
+                    <p class="formula">总活跃度得分 = 势力值得分 × 30% + 战功得分 × 40% + 攻城得分 × 30%</p>
+                    <p class="note">系统每日自动计算，数据更新时间为23:59:59</p>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2><i class="fas fa-flag"></i>势力值得分 (30%)</h2>
+                <div class="formula-card">
+                    <p class="formula">S<sub>势力</sub> = min(玩家势力值 / 服务器TOP10平均势力值, 1) × 30</p>
+                    <p class="note">注：超过TOP10均值时按满分30分计算，反映领土扩张效率</p>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2><i class="fas fa-swords"></i>战功得分 (40%)</h2>
+                <div class="formula-card">
+                    <h3>基础分 (60%权重)</h3>
+                    <p class="formula">S<sub>基础</sub> = min(日战功 / 5000, 1) × 24</p>
+                    <p class="note">基准值5000，达到即获得24分，超出部分不计</p>
+                    
+                    <h3>排名分 (40%权重)</h3>
+                    <p class="formula">S<sub>排名</sub> = (1 - (排名-1)/全服人数) × 16</p>
+                    <p class="note">排名第1得16分，排名最后得0分</p>
+                    
+                    <p class="formula">总分：S<sub>战功</sub> = S<sub>基础</sub> + S<sub>排名</sub></p>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2><i class="fas fa-fort"></i>攻城得分 (30%)</h2>
+                <div class="formula-card">
+                    <h3>参与分 (50%权重)</h3>
+                    <p>参与≥1次攻城得15分，否则0分</p>
+                    
+                    <h3>贡献分 (50%权重)</h3>
+                    <p class="formula">S<sub>贡献</sub> = (玩家伤害 / 最高伤害) × 15</p>
+                    <p class="note">伤害贡献最高者获得15分</p>
+                    
+                    <p class="formula">总分：S<sub>攻城</sub> = S<sub>参与</sub> + S<sub>贡献</sub></p>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2><i class="fas fa-trophy"></i>评分标准</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>总分区间</th>
+                            <th>评级</th>
+                            <th>奖励内容</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>≥90</td>
+                            <td><span class="badge badge-S">S级</span>活跃王者</td>
+                            <td>稀有道具+500铜币</td>
+                        </tr>
+                        <tr>
+                            <td>80-89</td>
+                            <td><span class="badge badge-A">A级</span>核心成员</td>
+                            <td>加速道具+300铜币</td>
+                        </tr>
+                        <tr>
+                            <td>60-79</td>
+                            <td><span class="badge badge-B">B级</span>常规玩家</td>
+                            <td>基础资源包+100铜币</td>
+                        </tr>
+                        <tr>
+                            <td>&lt;60</td>
+                            <td><span class="badge badge-C">C级</span>待提升</td>
+                            <td>每日登录奖励</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="calculator">
+                <h2><i class="fas fa-calculator"></i>活跃度计算器</h2>
+                <div class="form-group">
+                    <label for="power">势力值</label>
+                    <input type="number" id="power" placeholder="输入你的势力值">
+                </div>
+                <div class="form-group">
+                    <label for="merit">日战功</label>
+                    <input type="number" id="merit" placeholder="输入你的日战功">
+                </div>
+                <div class="form-group">
+                    <label for="siege">攻城得分</label>
+                    <input type="number" id="siege" placeholder="输入你的攻城得分">
+                </div>
+                <button onclick="calculateScore()"><i class="fas fa-calculator"></i> 计算我的得分</button>
+                
+                <div id="result" class="result">
+                    <p>你的活跃度总分为: <span id="total-score" style="color: var(--primary);">0</span></p>
+                    <p>评级: <span id="grade" class="badge">C级</span></p>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>© 2025 天佑运营团队 | 数据每日更新 | 最终解释权归天罪星所有</p>
+        </footer>
+    </div>
+    
+    <script>
+        // 图片轮播功能
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const dots = document.querySelectorAll('.slider-dot');
+        const slider = document.getElementById('slider');
+        const totalSlides = slides.length;
+        
+        // 自动轮播
+        let slideInterval = setInterval(nextSlide, 5000);
+        
+        function updateSlider() {
+            slider.style.transform = `translateX(-${currentSlide * 100}%)`;
+            
+            // 更新指示点
+            dots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === currentSlide);
+            });
+            
+            // 重置自动轮播计时器
+            clearInterval(slideInterval);
+            slideInterval = setInterval(nextSlide, 5000);
+        }
+        
+        function nextSlide() {
+            currentSlide = (currentSlide + 1) % totalSlides;
+            updateSlider();
+        }
+        
+        function prevSlide() {
+            currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
+            updateSlider();
+        }
+        
+        function goToSlide(index) {
+            currentSlide = index;
+            updateSlider();
+        }
+        
+        // 活跃度计算功能
+        function calculateScore() {
+            const power = parseFloat(document.getElementById('power').value) || 0;
+            const merit = parseFloat(document.getElementById('merit').value) || 0;
+            const siege = parseFloat(document.getElementById('siege').value) || 0;
+            
+            const totalScore = (power * 0.3) + (merit * 0.4) + (siege * 0.3);
+            
+            let grade, gradeClass;
+            if (totalScore >= 90) {
+                grade = "S级";
+                gradeClass = "badge-S";
+            } else if (totalScore >= 80) {
+                grade = "A级";
+                gradeClass = "badge-A";
+            } else if (totalScore >= 60) {
+                grade = "B级";
+                gradeClass = "badge-B";
+            } else {
+                grade = "C级";
+                gradeClass = "badge-C";
+            }
+            
+            document.getElementById('total-score').textContent = totalScore.toFixed(1);
+            const gradeElement = document.getElementById('grade');
+            gradeElement.textContent = grade;
+            gradeElement.className = "badge " + gradeClass;
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.style.animation = 'fadeIn 0.5s ease-out';
+        }
+    </script>
+</body>
+</html>
